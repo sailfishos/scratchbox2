@@ -526,7 +526,7 @@ static char *execute_std_action(
 		SB_LOG(SB_LOGLEVEL_DEBUG,
 			"execute_std_action: union_dir: %s", abs_clean_virtual_path);
 		{
-			ruletree_object_offset_t union_dir_list_offs = rule_selector->rtree_fsr_rule_list_link;
+			ruletree_object_offset_t union_dir_list_offs = action->rtree_fsr_rule_list_link;
 			int	num_real_dir_entries;
 			const char	**src_paths = NULL;
 			int	i;
@@ -837,9 +837,6 @@ char *ruletree_translate_path(
 			host_path = new_host_path;
 		}
 	} else {
-		SB_LOG(result_log_level,
-			"Mapping failed: Fallback to Lua mapping ('%s')",
-			abs_clean_virtual_path);
 		*errormsgp = "No result from C mapping";
 	}
 	STOP_AND_REPORT_PROCESSCLOCK(SB_LOGLEVEL_INFO, &clk1, host_path);

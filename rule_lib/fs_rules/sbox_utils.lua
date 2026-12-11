@@ -24,6 +24,61 @@ local test_first_tools_then_target_default_is_tools = {
 	{ map_to = tools, protection = readonly_fs_always }
 }
 
+--[[
+	Scratchbox preloader mapping test:
+	Map path to compatible libsb2 based on the active exec policy.
+
+	There two goals here:
+	- The active the session can survive an update of the preloader
+	  without breakage.
+	- Ensure transition between different but native compatible architectures
+	  is possible, the libsb2 matching with the exec policy has to be used.
+	  For example a x86_64 host, but x86_32 target; both versions of libsb2 are compatible
+	  with the host but not necessarily with the binary to be executed.
+
+	If libsb2 is updated by a binary of a exec policy different to the destination
+	library which is supposed to be updated, then the binary has to be aware.
+	I.e. if RPM comes from tooling then it knowns about the destination root,
+	thus the destination libsb2 dir.
+]]--
+
+local  libsb2_exec_policy_test = {
+	{ if_active_exec_policy_is = "Target",
+	  map_to = target_root, protection = readonly_fs_always },
+	{ if_active_exec_policy_is = "Tools",
+	  map_to = tools, protection = readonly_fs_always},
+	{ if_active_exec_policy_is = "Tools-Perl",
+	  map_to = tools, protection = readonly_fs_always},
+	{ if_active_exec_policy_is = "Tools-Python",
+	  map_to = tools, protection = readonly_fs_always},
+	{ if_active_exec_policy_is = "Toolchain",
+	  union_dir = {
+		  --[[
+			  We don't know which architecture the toolchain has,
+			  it might be matching to the tooling or to the host.
+			  Lastly it could also be the target.
+
+			  Since the preloader name is different based
+			  on the ISA and ABI version of the ELF interpreter,
+			  which will execute the binary, it will always match.
+
+			  This does not match the one exact path,
+			  but accurate enough when the only goal is to
+			  map the path to preloader for a program to be executed.
+		  ]]
+		  tools .. "/usr/lib/libsb2",
+		  sbox_dir .. "/usr/lib/libsb2", -- FIXME: lib vs lib64
+		  target_root .. "/usr/lib/libsb2",
+		  tools .. "/usr/lib64/libsb2",
+		  sbox_dir .. "/usr/lib64/libsb2", -- FIXME: lib vs lib64
+		  target_root .. "/usr/lib64/libsb2",
+	  },
+	},
+	{ if_active_exec_policy_is = "Host",
+	  use_orig_path = true, protection = readonly_fs_always},
+	{ map_to = target_root, protection = readonly_fs_always }
+}
+
 
 local sbox_internal_rules = {
 	-- First paths that should never be mapped:
@@ -49,7 +104,9 @@ local sbox_internal_rules = {
 	-- target_root, or under sbox_dir.."/lib/libsb2", or
 	-- under ~/.scratchbox2.
 	{dir = sbox_dir .. "/lib/libsb2",
-	 actions = test_first_target_then_tools_default_is_target},
+	 actions = libsb2_exec_policy_test},
+	{dir = sbox_dir .. "/lib64/libsb2",
+	 actions = libsb2_exec_policy_test},
 
 	-- gdb wants to have access to our dynamic linker also,
 	-- /usr/lib/libsb2/wrappers/*, etc.

@@ -1,3 +1,5 @@
+%define version_name_suffix() %{lua: x=string.gsub(rpm.expand("%*"),"([0-9]+)%.([0-9]+).*","%1%2"); print(x)}
+
 Summary:	Crosscompiling environment
 License:	LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT
 URL:		https://github.com/sailfishos/scratchbox2
@@ -14,7 +16,7 @@ BuildRequires:	pkgconfig(lua)
 BuildRequires:	automake
 %if 0%{?suse_version}
 BuildRequires:	lua-luaposix
-Requires:		lua-luaposix
+Requires:       lua%{version_name_suffix %lua_version}-luaposix
 %else
 BuildRequires:	lua-posix
 Requires:		lua-posix
